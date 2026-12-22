@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' data:"
+    />
+    <meta name="color-scheme" content="light" />
+    <meta
+      name="description"
+      content="云栖中学高二 12 月联考质量分析台：离线可运行的成绩看板，含等级赋分、位次增值、临界生与目标达成、班主任跟进备注。"
+    />
+    <title>云栖中学 · 高二 12 月联考质量分析台</title>
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="data.js"></script>
+    <script defer src="engine.js"></script>
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">跳到主要内容</a>
+
+    <header class="topbar">
+      <div class="wrap topbar-inner">
+        <div class="brand">
+          <svg class="logo" viewBox="0 0 40 40" width="36" height="36" aria-hidden="true">
+            <rect x="3" y="3" width="34" height="34" rx="8" fill="#1f3a5f" />
+            <path d="M11 27V15m6 12V11m6 16V18m6 9V13" stroke="#f4d58d" stroke-width="2.6" stroke-linecap="round" />
+            <path d="M9 29h22" stroke="#f4d58d" stroke-width="2" stroke-linecap="round" />
+          </svg>
+          <div class="brand-text">
+            <b>云栖中学</b>
+            <span>教学质量分析 · 高二年级</span>
+          </div>
+        </div>
+        <div class="topbar-meta">
+          <span class="pill-badge">2026 年 12 月联考</span>
+          <span class="topbar-note">全年级 216 人 · 合成演练数据</span>
+        </div>
+      </div>
+    </header>
+
+    <main id="main" class="wrap">
+      <section class="hero" aria-label="考次与导出">
+        <div class="hero-main">
+          <p class="eyebrow">ACADEMIC REVIEW · 2026.12.18</p>
+          <h1>高二 12 月联考<span class="h1-sep"> · </span><span class="h1-tail">质量分析台</span></h1>
+          <p class="lede">
+            赋分总分口径：语数英与首选科目用原始分，再选两科按全年级考生等级赋分后计入总分；物理类与历史类分开划线、分开排名、分开做位次增值。
+          </p>
+          <p id="context" class="context" aria-live="polite">正在载入考试数据…</p>
+        </div>
+        <div class="hero-side">
+          <button id="download" class="btn-primary" type="button" disabled>
+            <svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true">
+              <path
+                d="M10 2v11m-5-5 5 5 5-5M3 13v4h14v-4"
+                stroke="currentColor"
+                fill="none"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+            导出当前名单 CSV
+          </button>
+          <a class="ghost-link" href="#rules">查看口径与数据说明 ↓</a>
+        </div>
+      </section>
+
+      <section class="card filter-card" aria-label="筛选当前范围">
+        <div class="filter-grid">
+          <label class="field">
+            <span class="field-label">方向</span>
+            <select id="direction" aria-label="选择方向">
+              <option value="">全部方向</option>
+            </select>
+          </label>
+          <label class="field">
+            <span class="field-label">班级</span>
+            <select id="classSel" aria-label="选择班级">
+              <option value="">全部班级</option>
+            </select>
+          </label>
+          <div class="field field-focus">
+            <span class="field-label" id="focusLabel">关注</span>
+            <div class="pills" role="group" aria-labelledby="focusLabel">
+              <button type="button" class="pill" data-focus="" aria-pressed="true">全部</button>
+              <button type="button" class="pill" data-focus="benke_crit" aria-pressed="false">本科临界</button>
+              <button type="button" class="pill" data-focus="teckong_crit" aria-pressed="false">特控临界</button>
+              <button type="button" class="pill" data-focus="benke_fail" aria-pressed="false">本科未上线</button>
+            </div>
+          </div>
+          <label class="field field-search">
+            <span class="field-label">搜索</span>
+            <input
+              id="q"
+              type="search"
+              placeholder="姓名或学号，如 邵舒朗 / S2503"
+              aria-label="按姓名或学号搜索"
+              maxlength="40"
+              autocomplete="off"
+              spellcheck="false"
+            />
+          </label>
+          <button id="reset" class="btn-ghost" type="button">清除筛选</button>
+        </div>
+        <p class="filter-hint">
+          <b>筛选范围：</b>概览指标、总分分布、学生名单、详情选中与 CSV 导出跟随全部筛选条件；<b>班级对比、学科分析、位次增值只随「方向」变化</b>，不因班级、关注或搜索而缩小比较范围。再选科目赋分始终按全年级该科考生排名，任何筛选都不会重算赋分或名次。
+        </p>
+      </section>
+
+      <section class="kpis" aria-label="核心指标，跟随筛选">
+        <div class="kpi" data-kpi="count">
+          <span class="kpi-label">参考人数</span>
+          <strong>—</strong>
+          <small>—</small>
+        </div>
+        <div class="kpi" data-kpi="mean">
+          <span class="kpi-label">赋分总分均分</span>
+          <strong>—</strong>
+          <small>—</small>
+        </div>
+        <div class="kpi" data-kpi="benke">
+          <span class="kpi-label"><i class="dot phy"></i>本科上线率</span>
+          <strong>—</strong>
+          <small>—</small>
+        </div>
+        <div class="kpi" data-kpi="teckong">
+          <span class="kpi-label"><i class="dot gold"></i>特控上线率</span>
+          <strong>—</strong>
+          <small>—</small>
+        </div>
+        <div class="kpi" data-kpi="critical">
+          <span class="kpi-label">临界生</span>
+          <strong>—</strong>
+          <small>—</small>
+        </div>
+        <div class="kpi" data-kpi="va">
+          <span class="kpi-label">平均位次增值</span>
+          <strong>—</strong>
+          <small>—</small>
+        </div>
+      </section>
+
+      <section class="card" aria-label="总分分布">
+        <div class="card-head">
+          <div>
+            <h2>总分分布</h2>
+            <p class="sub">按赋分总分分段 · 物理类 / 历史类分组 · 跟随筛选</p>
+          </div>
+          <div class="legend" aria-hidden="true">
+            <span><i class="dot phy"></i>物理类</span>
+            <span><i class="dot his"></i>历史类</span>
+          </div>
+        </div>
+        <div id="bins" class="bins"></div>
+        <p id="binsEmpty" class="empty-line" hidden>当前筛选下没有学生，暂无分数段分布。</p>
+        <p class="note">分段按赋分总分整数归入；各段人数之和等于当前筛选人数。</p>
+      </section>
+
+      <section class="card" aria-label="班级对比与目标达成">
+        <div class="card-head">
+          <div>
+            <h2>班级对比与目标达成</h2>
+            <p class="sub">仅随「方向」变化 · 当前班级筛选只高亮所在行，不隐藏其他班级</p>
+          </div>
+          <p class="head-stat" id="classSummary">—</p>
+        </div>
+        <div id="classBars" class="class-bars" aria-label="各班赋分总分均分"></div>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="班级对比表，可横向滚动">
+          <table class="data-table" id="classTable">
+            <thead>
+              <tr>
+                <th scope="col">班级</th>
+                <th scope="col">方向</th>
+                <th scope="col">人数</th>
+                <th scope="col">总分均分</th>
+                <th scope="col">本科上线</th>
+                <th scope="col">特控上线</th>
+                <th scope="col">本科目标达成</th>
+                <th scope="col">特控目标达成</th>
+                <th scope="col">班级位次增值</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <p class="note">
+          本科上线 / 特控上线 = 实际人数 ÷ 班级人数；目标达成 = 实际上线人数 ÷ 班级目标人数（目标为模拟下达值）；实际 ≥ 目标记为「达标」。班级位次增值为班内学生位次增值的算术平均，单位为百分点。
+        </p>
+      </section>
+
+      <section class="card" aria-label="学科分析">
+        <div class="card-head">
+          <div>
+            <h2>学科分析</h2>
+            <p class="sub">仅随「方向」变化 · 再选科目赋分不随方向重算，等级人数统计当前方向范围内考生</p>
+          </div>
+          <p class="head-stat" id="subjectSummary">—</p>
+        </div>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="学科分析表，可横向滚动">
+          <table class="data-table" id="subjectTable">
+            <thead>
+              <tr>
+                <th scope="col">科目</th>
+                <th scope="col">类型</th>
+                <th scope="col">考生数</th>
+                <th scope="col">满分</th>
+                <th scope="col">原始均分</th>
+                <th scope="col">得分率</th>
+                <th scope="col">优秀率</th>
+                <th scope="col">及格率</th>
+                <th scope="col">最高 / 最低</th>
+                <th scope="col">赋分均分</th>
+                <th scope="col">等级分布 A/B/C/D/E</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <p class="note">
+          优秀 = 原始分 ≥ 满分 × 80%（语数英 120，其余 80）；及格 = 原始分 ≥ 满分 × 60%（语数英 90，其余 60）。再选科目赋分按全年级该科全体考生排名（物理类 + 历史类合并），同分同赋、就高不就低；方向筛选只改变统计哪些考生与等级人数，不改变任何人的赋分。
+        </p>
+      </section>
+
+      <section class="card va-card" aria-label="位次增值">
+        <div class="card-head">
+          <div>
+            <h2>位次增值</h2>
+            <p class="sub">入口百分位 → 出口百分位 · 方向内标准化 · 仅随「方向」变化</p>
+          </div>
+          <p class="head-stat" id="vaSummary">—</p>
+        </div>
+        <div class="va-grid">
+          <div class="va-chart-wrap">
+            <svg id="vaScatter" class="va-scatter" viewBox="0 0 460 340" role="img" aria-label="入口百分位与出口百分位散点图"></svg>
+            <div class="legend" aria-hidden="true">
+              <span><i class="dot phy"></i>物理类</span>
+              <span><i class="dot his"></i>历史类</span>
+              <span><i class="ring"></i>当前选中学生</span>
+            </div>
+          </div>
+          <div class="va-side">
+            <h3>怎么读这张图</h3>
+            <ul class="plain-list">
+              <li>横轴是入口百分位（高一期末总分在方向内的位置），纵轴是出口百分位（本次赋分总分在方向内的位置）。</li>
+              <li>点落在对角线上方，说明本次相对位置比入口更靠前；落在线下方则靠后。越靠左上，位次进步越大。</li>
+              <li>物理类与历史类分别在各自方向内换算百分位，<b>不跨方向比较</b>；图上的点就是全年级该方向的全部考生，点选下方名单可高亮对应学生。</li>
+              <li>位次增值是年级内相对位置的变化，不是分数增值，也不能单独证明教学因果；需结合入口、试题与平时表现研判。</li>
+            </ul>
+            <div class="va-method">
+              <span class="mini-label">计算口径</span>
+              <p>百分位 =（方向人数 − 方向名次）÷（方向人数 − 1）× 100，保留 1 位小数；位次增值 = 出口百分位 − 入口百分位。名次为竞争排名（同分同名次，后续跳号）。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="workbench" aria-label="学生名单、详情与班主任跟进">
+        <section class="card list-card" aria-label="学生名单">
+          <div class="card-head">
+            <div>
+              <h2>学生名单 <output id="tally" class="tally" aria-live="polite"></output></h2>
+              <p class="sub">默认按方向内名次排序（物理类在前）· 列表在卡片内独立滚动</p>
+            </div>
+            <button id="downloadList" class="btn-ghost small" type="button" disabled>导出当前名单</button>
+          </div>
+          <div class="srow-head" aria-hidden="true">
+            <span class="h-id">学号</span>
+            <span class="h-name">姓名</span>
+            <span class="h-class">班级</span>
+            <span class="h-combo">选科</span>
+            <span class="h-total">总分</span>
+            <span class="h-rank">方向</span>
+            <span class="h-crank">班内</span>
+            <span class="h-flag">标记</span>
+          </div>
+          <div id="rows" class="rows" aria-label="学生名单"></div>
+          <div id="empty" class="empty-state" hidden>
+            <b>当前筛选下没有学生</b>
+            <p>可放宽方向、班级或关注条件，或清空搜索词。清除筛选不会改动赋分、名次和备注。</p>
+            <button id="recover" class="btn-ghost" type="button">清除全部筛选</button>
+          </div>
+          <p class="note list-note">点选学生查看详情与跟进备注；“方向 / 班内”为方向内名次与班内名次，均按竞争排名（同分同名次）。</p>
+        </section>
+
+        <aside class="card detail-card" aria-label="学生详情与班主任跟进">
+          <div class="card-head detail-head">
+            <div>
+              <h2>学生详情</h2>
+              <p class="sub">赋分明细、入围判定与班主任跟进</p>
+            </div>
+            <button id="back" class="link-btn" type="button">返回名单 ↑</button>
+          </div>
+          <section id="detail" tabindex="-1" aria-live="polite">
+            <div class="d-top">
+              <div>
+                <h3 id="dName">—</h3>
+                <p id="dMeta" class="d-meta">—</p>
+              </div>
+              <div id="dTags" class="d-tags"></div>
+            </div>
+            <div class="d-stats">
+              <div class="d-stat d-stat-main">
+                <span>赋分总分</span>
+                <strong id="dTotal">—</strong>
+                <small id="dTotalNote">满分 750</small>
+              </div>
+              <div class="d-stat">
+                <span>方向名次</span>
+                <strong id="dDirRank">—</strong>
+                <small id="dDirNote">—</small>
+              </div>
+              <div class="d-stat">
+                <span>班级名次</span>
+                <strong id="dClassRank">—</strong>
+                <small id="dClassNote">—</small>
+              </div>
+              <div class="d-stat">
+                <span>位次增值</span>
+                <strong id="dVa">—</strong>
+                <small id="dPct">—</small>
+              </div>
+            </div>
+
+            <div class="d-block">
+              <div class="d-block-head">
+                <h3>各科成绩与均分对照</h3>
+                <small>均分为原始分口径 · 班均/方向均取该生所在班与方向</small>
+              </div>
+              <div class="table-wrap" role="region" aria-label="各科成绩表，可横向滚动">
+                <table class="data-table compact" id="dSubjectTable">
+                  <thead>
+                    <tr>
+                      <th scope="col">科目</th>
+                      <th scope="col">原始分</th>
+                      <th scope="col">等级</th>
+                      <th scope="col">赋分</th>
+                      <th scope="col">班均</th>
+                      <th scope="col">方向均</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+              <div class="d-bars" id="dSubjectBars" aria-label="各科得分率对比：本人 / 班均 / 方向均"></div>
+              <p id="dElectiveNote" class="note">—</p>
+            </div>
+
+            <div class="note-box">
+              <div class="note-box-head">
+                <h3>班主任跟进备注</h3>
+                <small id="noteHint">本机保存 · 不改变成绩、名次、上线与赋分</small>
+              </div>
+              <label class="sr-only" for="noteInput">给当前学生写跟进备注</label>
+              <textarea id="noteInput" rows="3" maxlength="120" placeholder="例：数学大题失分，周五约谈；与家长沟通周末练习安排。"></textarea>
+              <div class="note-actions">
+                <button id="saveNote" class="btn-primary small" type="button">保存备注</button>
+                <button id="clearNote" class="btn-ghost small" type="button">清空备注</button>
+                <span id="noteFeedback" class="feedback" role="status"></span>
+              </div>
+            </div>
+          </section>
+          <div id="noDetail" class="empty-state" hidden>
+            <b>未选中学生</b>
+            <p>从左侧名单点选一名学生，或先清除筛选恢复名单。未选中时无法保存备注或导出空表。</p>
+            <button id="recover2" class="btn-ghost" type="button">清除全部筛选</button>
+          </div>
+        </aside>
+      </section>
+
+      <section class="card rules-card" id="rules" aria-label="口径与数据说明">
+        <div class="card-head">
+          <div>
+            <h2>口径与数据说明</h2>
+            <p class="sub">规则均来自 <code>input/exam.json</code> 的 <code>meta</code>；页面所有数字均可按本表独立复算</p>
+          </div>
+        </div>
+        <div id="rulesGrid" class="rules-grid"></div>
+        <p class="note">
+          数据为虚构合成演练：云栖中学、班级、姓名、学号、分数、目标与入口成绩均由 <code>input/generate.py</code> 固定生成，不对应任何真实学校、教师或学生；不含真实个人信息或生产数据。
+        </p>
+      </section>
+
+      <footer class="foot">
+        <span>云栖中学 · 高二 12 月联考质量分析台</span>
+        <span>离线可用 · 不发起网络请求 · 数据为合成演练</span>
+        <span>赋分 / 排名 / 划线 / 增值口径见页面「口径与数据说明」</span>
+      </footer>
+    </main>
+
+    <noscript>
+      <p class="noscript">本页面需要启用 JavaScript 才能展示成绩看板；数据与规则在 input/exam.json 中，可离线查看。</p>
+    </noscript>
+  </body>
+</html>

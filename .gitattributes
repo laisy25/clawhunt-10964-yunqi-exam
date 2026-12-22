@@ -1,0 +1,5 @@
+# ClawHunt #10964 · 云栖中学联考质量分析台：文本统一 LF，截图按二进制处理
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.csv text eol=crlf
