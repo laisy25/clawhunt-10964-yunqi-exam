@@ -669,7 +669,8 @@ def test_offline_no_external_requests(browser):
     assert not errors, errors
     assert not console_errors, console_errors
     assert reqs, "未记录到任何请求"
-    assert all(u.startswith("file://") and "/clawhunt-10964/reference/" in u for u in reqs), reqs
+    ref_dir = SRC.as_uri().rstrip("/") + "/"
+    assert all(u.startswith("file://") and u.startswith(ref_dir) for u in reqs), reqs
     assert not any(u.startswith(("http://", "https://", "ws://", "wss://")) for u in reqs), reqs
     # 严格 CSP 与静态资源约束
     html = (SRC / "index.html").read_text("utf8")
