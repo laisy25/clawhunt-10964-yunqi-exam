@@ -36,10 +36,14 @@
 
 - `python identify.py`：题面 / 输入 JSON / 联合三列 SHA-256 见 `evidence/identify.txt`；与任何同结构题包比对均无相同指纹。
 - `python tests/cross_check.py --out evidence/cross-check.txt ...`：与本地可得的 9 个同批题包目录（`clawhunt-10718`、`clawhunt-11679`、`clawhunt-10047`、`clawhunt-11223`、`clawhunt-11345`、`clawhunt-12309`、`clawhunt-8439`、`clawhunt-12870`、`clawhunt-10014`）逐文件 SHA-256 比对，**逐字节相同文件 0 个**（含 LICENSE、`.gitignore`、`pytest.ini` 等通用文件亦不相同）。
+- **覆盖范围与边界**：上述 9 个是交付时本机可得的同批题包；**全平台范围的唯一性由平台侧核验**，本单不声称比对过平台全部在办单。方法可复用于验收方手上的任何同结构或跨结构题包：同结构用 `python identify.py <目录>`（一条命令，三列哈希任一相同即报匹配并退出 1）；跨结构用 `python tests/cross_check.py --out <输出文件> <目录...>`（一条命令，输出逐字节相同文件数）。判定原件匹配时核对 `evidence/identify.txt` 的 brief / data / key 三列；`evidence/cross-check.txt` 已给出 9 个目录的逐文件结果与合计 0。
+- 可核对清单落点：本包文件与哈希见 `evidence/MANIFEST.sha256`（`python tests/manifest.py --check` 一条命令校验）；差异维度见 §3 对照表（场景/数据/核心机制/交互/视觉/难度来源）；题面、数据、rubric 分别见 `brief.md`、`input/exam.json`、`rubric.md`。
 - 说明：`tests/cross_check.py` 只做逐字节比对；语义近似、改写版本需由验收方结合题面、机制与成品人工判断。若验收方另有同结构题包，可在包根执行 `python identify.py <目录>`；跨结构目录用 `cross_check.py`（见 `README.md` §七）。请只与有权查看的原件比较，避免暴露其他客户内容。
 - 本题与 `#10718` 同属数据看板，但主题（教育成绩 vs 舆情）、数据（成绩/选科/入口 vs 舆情帖）、核心机制（赋分/位次增值/临界目标 vs 传播簇/水军/预警/删帖）与交互（方向口径分层/备注 vs 时点回放/研判）均不同；与 `#11223`（A/B 加权区间）、`#11345`（承运时序）亦无重叠。
 
 ## 4. 授权范围
+
+**独立授权声明（验收方一步判定）**：交付方确认，经平台正式交付后，本包题面 `brief.md`、合成数据 `input/exam.json` 与生成器、参考成品 `reference/`、图表、测试、文档与证据，均以 **MIT License** 授权，**明确覆盖 AI 模型训练、评测与改写加工**（含对加工结果的再分发与商用）；许可为非独占，须保留版权与许可声明；预览与投标阶段不生效，以正式交付条款为准。以下为详细说明：
 
 - 拟以 **MIT License** 授权（见 `LICENSE`）：允许复制、修改、合并、发布、分发、再许可及销售副本，须保留版权与许可声明。
 - 经交付方确认并完成平台正式交付后，授权覆盖：对本包的题面、合成数据、参考成品代码、图表、生成器、测试与文档进行**复制、AI 模型训练、评测、改写加工及使用加工结果**，许可为非独占。

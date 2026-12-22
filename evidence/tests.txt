@@ -1,4 +1,4 @@
 ..........................................                               [100%]
-42 passed in 29.06s
+42 passed in 28.64s
 
 # 复跑：包根执行 python -m pytest -q（UTF-8/LF；Python 3.14、pytest 9.2.0、Playwright 1.62.0、Chromium，离线上下文）
